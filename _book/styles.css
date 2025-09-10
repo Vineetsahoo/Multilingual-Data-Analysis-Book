@@ -1,0 +1,179 @@
+/* Professional Styling for Multilingual Data Analysis Book */
+
+/* Language-specific color scheme */
+:root {
+  --python-blue: #3776ab;
+  --r-blue: #276dc3;
+  --sql-green: #2ecc71;
+  --julia-purple: #9558b2;
+  --julia-red: #e60026;
+  --julia-green: #389826;
+  --neutral-gray: #6c757d;
+  --light-background: #f8f9fa;
+  --border-color: #dee2e6;
+}
+
+/* Programming language code block identification */
+.language-python .sourceCode {
+  border-left: 4px solid var(--python-blue);
+  background-color: rgba(55, 118, 171, 0.05);
+}
+
+.language-r .sourceCode {
+  border-left: 4px solid var(--r-blue);
+  background-color: rgba(39, 109, 195, 0.05);
+}
+
+.language-sql .sourceCode {
+  border-left: 4px solid var(--sql-green);
+  background-color: rgba(46, 204, 113, 0.05);
+}
+
+.language-julia .sourceCode {
+  border-left: 4px solid var(--julia-purple);
+  background-color: rgba(149, 88, 178, 0.05);
+}
+
+/* Professional callout styling */
+.callout-tip {
+  border-left: 4px solid #17a2b8;
+  background-color: rgba(23, 162, 184, 0.05);
+}
+
+.callout-note {
+  border-left: 4px solid var(--neutral-gray);
+  background-color: rgba(108, 117, 125, 0.05);
+}
+
+.callout-warning {
+  border-left: 4px solid #ffc107;
+  background-color: rgba(255, 193, 7, 0.05);
+}
+
+.callout-important {
+  border-left: 4px solid #dc3545;
+  background-color: rgba(220, 53, 69, 0.05);
+}
+
+/* Data table formatting */
+table {
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 0.9em;
+  width: 100%;
+}
+
+table th {
+  background-color: var(--light-background);
+  font-weight: 600;
+  padding: 0.75em;
+  border: 1px solid var(--border-color);
+  text-align: left;
+}
+
+table td {
+  padding: 0.75em;
+  border: 1px solid var(--border-color);
+}
+
+table tr:nth-child(even) {
+  background-color: var(--light-background);
+}
+
+/* Code execution output formatting */
+.cell-output {
+  margin: 1em 0;
+  padding: 0.5em;
+  background-color: var(--light-background);
+  border-radius: 0.25rem;
+  font-family: monospace;
+}
+
+/* Navigation elements */
+.nav-page {
+  display: flex;
+  justify-content: space-between;
+  margin: 2em 0;
+  padding: 1em;
+  background-color: var(--light-background);
+  border-radius: 0.25rem;
+}
+
+/* Cross-language comparison tables */
+.comparison-table {
+  width: 100%;
+  margin: 1em 0;
+}
+
+.comparison-table th:first-child {
+  width: 25%;
+}
+
+.comparison-table th {
+  text-align: center;
+  font-weight: 600;
+}
+
+/* Performance measurement display */
+.performance-metric {
+  display: inline-block;
+  padding: 0.25em 0.5em;
+  margin: 0.25em;
+  background-color: #e9ecef;
+  border-radius: 0.25rem;
+  font-family: monospace;
+  font-size: 0.9em;
+}
+
+/* Source code presentation */
+.sourceCode {
+  overflow-x: auto;
+  margin: 1em 0;
+}
+
+.sourceCode pre {
+  margin: 0;
+  padding: 1em;
+  background-color: var(--light-background);
+  border-radius: 0.25rem;
+  line-height: 1.4;
+}
+
+/* Responsive design implementation */
+@media (max-width: 768px) {
+  .comparison-table {
+    font-size: 0.8em;
+  }
+  
+  .nav-page {
+    flex-direction: column;
+    gap: 1em;
+  }
+  
+  table {
+    font-size: 0.8em;
+  }
+  
+  .sourceCode pre {
+    padding: 0.5em;
+  }
+}
+
+/* Print media optimization */
+@media print {
+  .nav-page {
+    display: none;
+  }
+  
+  .sourceCode {
+    break-inside: avoid;
+  }
+  
+  table {
+    break-inside: avoid;
+  }
+  
+  .callout-tip, .callout-note, .callout-warning, .callout-important {
+    break-inside: avoid;
+  }
+}

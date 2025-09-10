@@ -1,0 +1,43 @@
+project:
+  type: book
+  output-dir: _book
+
+book:
+  title: "Multilingual Data Analysis: Same Story, Four Languages"
+  subtitle: "Comparing Python, R, SQL, and Julia for Modern Analytics"
+  author: "Vineet Sahoo"
+  date: today
+  chapters: # List of chapter files in order
+    - index.qmd
+    - 01-setup.qmd
+    - 02-data-loading.qmd
+    - 03-exploratory-analysis.qmd
+    - 04-statistical-modeling.qmd
+    - 05-machine-learning.qmd
+    - 06-performance-benchmarks.qmd
+    - 07-conclusions.qmd
+
+format:
+  html:
+    theme: 
+      - cosmo
+      - custom.scss
+    code-fold: false
+    code-tools: true
+    toc: true
+    number-sections: true
+    crossref:
+      chapters: true
+    css: styles.css
+  pdf:
+    documentclass: scrbook # Use KOMA-Script book class for better formatting
+    keep-tex: true
+
+execute:
+  freeze: auto
+  cache: true
+  daemon: false
+  engine: jupyter # Use Jupyter for Python, R, and Julia code execution
+
+filters:
+  - quarto

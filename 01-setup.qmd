@@ -1,0 +1,513 @@
+# Setup and Environment {#sec-setup}
+
+This chapter establishes the computational environment for multilingual data analysis across Python, R, SQL, and Julia. A properly configured environment ensures reproducible results and seamless integration between programming languages.
+
+## System Requirements
+
+### Core Dependencies
+- Python 3.11+
+- R 4.3+
+- Julia 1.9+
+- Docker (optional, for containerized environments)
+- Git for version control
+
+### Hardware Specifications
+- Minimum 8GB RAM (16GB recommended)
+- 10GB available disk space
+- Multi-core processor recommended for performance analysis
+
+## Python Environment
+
+### Package Installation
+
+```{python}
+#| label: python-setup
+#| echo: true
+
+import subprocess
+import sys
+import os
+
+# Core data science packages
+python_packages = [
+    'pandas>=2.0.0',
+    'numpy>=1.24.0',
+    'matplotlib>=3.7.0',
+    'seaborn>=0.12.0',
+    'scikit-learn>=1.3.0',
+    'scipy>=1.10.0',
+    'jupyter>=1.0.0',
+    'duckdb>=0.8.0',
+    'plotly>=5.15.0',
+    'psutil>=5.9.0'  # For performance monitoring
+]
+
+print("PYTHON ENVIRONMENT SETUP")
+print("=" * 50)
+
+# Install packages
+for package in python_packages:
+    try:
+        subprocess.check_call([sys.executable, '-m', 'pip', 'install', package])
+        print(f"✓ {package}")
+    except subprocess.CalledProcessError:
+        print(f"✗ Failed to install {package}")
+
+print("\nPython setup completed.")
+```
+
+### Environment Verification
+
+```{python}
+#| label: python-verification
+#| echo: true
+
+# Verify Python installation
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import sklearn
+import scipy
+import duckdb
+import plotly
+import psutil
+
+print("PYTHON PACKAGE VERIFICATION")
+print("=" * 50)
+
+packages = {
+    'Python': sys.version.split()[0],
+    'Pandas': pd.__version__,
+    'NumPy': np.__version__,
+    'Matplotlib': matplotlib.__version__,
+    'Seaborn': sns.__version__,
+    'Scikit-learn': sklearn.__version__,
+    'SciPy': scipy.__version__,
+    'DuckDB': duckdb.__version__,
+    'Plotly': plotly.__version__
+}
+
+for name, version in packages.items():
+    print(f"{name:15}: {version}")
+
+print(f"\nSystem Memory: {psutil.virtual_memory().total / (1024**3):.1f} GB")
+print(f"CPU Cores: {psutil.cpu_count()}")
+```
+
+## R Environment
+
+### Base R and Package Installation
+
+```{r}
+#| label: r-setup
+#| echo: true
+#| eval: false
+
+# R package installation
+required_packages <- c(
+  "tidyverse",      # Data manipulation and visualization
+  "DBI",            # Database interface
+  "duckdb",         # DuckDB R interface
+  "reticulate",     # Python integration
+  "plotly",         # Interactive plots
+  "caret",          # Machine learning
+  "randomForest",   # Random forest algorithm
+  "glmnet",         # Regularized regression
+  "corrplot",       # Correlation plots
+  "knitr",          # Document generation
+  "rmarkdown"       # R Markdown
+)
+
+# Install missing packages
+new_packages <- required_packages[!(required_packages %in% installed.packages()[,"Package"])]
+if(length(new_packages)) install.packages(new_packages)
+
+# Load packages
+lapply(required_packages, library, character.only = TRUE)
+
+cat("R Environment Setup Complete\n")
+cat("R Version:", R.version.string, "\n")
+```
+
+### R-Python Integration
+
+```{r}
+#| label: r-python-integration
+#| echo: true
+#| eval: false
+
+library(reticulate)
+
+# Configure Python environment
+use_python(Sys.which("python"))
+
+# Test Python integration
+py_config()
+
+# Test data sharing
+test_data <- data.frame(
+  language = c("Python", "R", "Julia", "SQL"),
+  rating = c(9, 8, 7, 8)
+)
+
+# Convert to Python
+py$test_df <- r_to_py(test_data)
+
+cat("R-Python integration successful\n")
+```
+
+## Julia Environment
+
+### Package Installation
+
+```{julia}
+#| label: julia-setup
+#| echo: true
+#| eval: false
+
+using Pkg
+
+# Add required packages
+julia_packages = [
+    "DataFrames",
+    "CSV", 
+    "Plots",
+    "StatsPlots",
+    "MLJ",
+    "GLM",
+    "Statistics",
+    "LinearAlgebra",
+    "Random",
+    "BenchmarkTools",
+    "PyCall",        # Python integration
+    "RCall"          # R integration (optional)
+]
+
+println("JULIA ENVIRONMENT SETUP")
+println("=" ^ 50)
+
+for package in julia_packages
+    try
+        Pkg.add(package)
+        println("✓ $package")
+    catch e
+        println("✗ Failed to install $package")
+    end
+end
+
+println("\nJulia setup completed.")
+```
+
+### Julia Verification
+
+```{julia}
+#| label: julia-verification
+#| echo: true
+#| eval: false
+
+using DataFrames, CSV, Plots, StatsPlots, MLJ, GLM
+using Statistics, LinearAlgebra, Random, BenchmarkTools
+
+println("JULIA PACKAGE VERIFICATION")
+println("=" ^ 50)
+
+println("Julia Version: ", VERSION)
+println("DataFrames.jl loaded")
+println("MLJ.jl loaded")
+println("Plots.jl loaded")
+
+# Test basic functionality
+test_df = DataFrame(
+    language = ["Python", "R", "Julia", "SQL"],
+    performance = [8.5, 7.8, 9.2, 8.0]
+)
+
+println("\nTest DataFrame created:")
+println(test_df)
+```
+
+## SQL Environment (DuckDB)
+
+### Database Setup
+
+```{python}
+#| label: sql-setup
+#| echo: true
+
+import duckdb
+import pandas as pd
+
+# Create persistent database connection
+conn = duckdb.connect('multilingual_analysis.db')
+
+print("SQL ENVIRONMENT SETUP (DuckDB)")
+print("=" * 50)
+
+# Test database functionality
+conn.execute("""
+    CREATE TABLE IF NOT EXISTS language_comparison (
+        language VARCHAR,
+        category VARCHAR,
+        score FLOAT,
+        notes VARCHAR
+    )
+""")
+
+# Insert test data
+test_data = [
+    ('Python', 'Ease of Use', 9.0, 'Excellent for beginners'),
+    ('R', 'Statistics', 9.5, 'Purpose-built for analysis'),
+    ('Julia', 'Performance', 9.8, 'Near C-level speed'),
+    ('SQL', 'Data Querying', 9.2, 'Declarative and efficient')
+]
+
+conn.executemany(
+    "INSERT INTO language_comparison VALUES (?, ?, ?, ?)", 
+    test_data
+)
+
+# Verify data
+result = conn.execute("SELECT * FROM language_comparison").fetchdf()
+print("Database test successful:")
+print(result)
+
+conn.close()
+```
+
+## Cross-Language Data Sharing
+
+### Shared Database Schema
+
+```{python}
+#| label: shared-schema
+#| echo: true
+
+import duckdb
+
+# Create shared database for all languages
+conn = duckdb.connect('shared_data.db')
+
+# Create standardized schema
+conn.execute("""
+    CREATE SCHEMA IF NOT EXISTS energy_analysis;
+    
+    CREATE TABLE IF NOT EXISTS energy_analysis.global_energy (
+        country VARCHAR,
+        year INTEGER,
+        energy_source VARCHAR,
+        production_twh FLOAT,
+        co2_emissions_mt FLOAT,
+        gdp_per_capita FLOAT,
+        population BIGINT
+    );
+    
+    CREATE TABLE IF NOT EXISTS energy_analysis.benchmarks (
+        language VARCHAR,
+        operation VARCHAR,
+        execution_time_ms FLOAT,
+        memory_usage_mb FLOAT,
+        dataset_size INTEGER
+    );
+""")
+
+print("Shared database schema created successfully")
+conn.close()
+```
+
+## Environment Validation
+
+### Cross-Language Test
+
+```{python}
+#| label: environment-test
+#| echo: true
+
+import os
+import subprocess
+import sys
+
+print("COMPLETE ENVIRONMENT VALIDATION")
+print("=" * 50)
+
+# Test Python
+try:
+    import pandas, numpy, matplotlib, sklearn
+    print("✓ Python environment: Ready")
+except ImportError as e:
+    print(f"✗ Python environment: {e}")
+
+# Test R (if available)
+try:
+    r_test = subprocess.run([
+        "Rscript", "-e", "cat('R Environment Ready')"
+    ], capture_output=True, text=True, timeout=30)
+    
+    if r_test.returncode == 0:
+        print("✓ R environment: Ready")
+    else:
+        print("⚠ R environment: Not configured")
+except:
+    print("⚠ R environment: Not available")
+
+# Test Julia (if available)
+try:
+    julia_test = subprocess.run([
+        "julia", "-e", "println(\"Julia Environment Ready\")"
+    ], capture_output=True, text=True, timeout=30)
+    
+    if julia_test.returncode == 0:
+        print("✓ Julia environment: Ready") 
+    else:
+        print("⚠ Julia environment: Not configured")
+except:
+    print("⚠ Julia environment: Not available")
+
+# Test SQL
+try:
+    import duckdb
+    conn = duckdb.connect(':memory:')
+    conn.execute("SELECT 'SQL Ready' as status").fetchone()
+    print("✓ SQL environment: Ready")
+    conn.close()
+except:
+    print("✗ SQL environment: Failed")
+
+print("\nEnvironment validation completed.")
+```
+
+## Project Structure
+
+```{python}
+#| label: project-structure
+#| echo: true
+
+import os
+
+# Create comprehensive project structure
+directories = [
+    'data/raw',
+    'data/processed', 
+    'data/external',
+    'notebooks/python',
+    'notebooks/r',
+    'notebooks/julia',
+    'scripts/python',
+    'scripts/r', 
+    'scripts/julia',
+    'scripts/sql',
+    'outputs/figures',
+    'outputs/tables',
+    'outputs/models',
+    'outputs/reports',
+    'benchmarks',
+    'tests'
+]
+
+print("PROJECT STRUCTURE SETUP")
+print("=" * 50)
+
+for directory in directories:
+    os.makedirs(directory, exist_ok=True)
+    print(f"✓ {directory}/")
+
+# Create configuration files
+config_files = {
+    '.gitignore': '''
+# Data files
+data/raw/
+*.csv
+*.xlsx
+*.db
+
+# Compiled files
+*.pyc
+__pycache__/
+.Rhistory
+.RData
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+''',
+    'environment.yml': '''
+name: multilingual-analysis
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - r-base=4.3
+  - julia=1.9
+  - pip
+  - pip:
+    - pandas
+    - numpy
+    - scikit-learn
+    - matplotlib
+    - seaborn
+    - duckdb
+'''
+}
+
+for filename, content in config_files.items():
+    with open(filename, 'w') as f:
+        f.write(content.strip())
+    print(f"✓ {filename}")
+
+print("\nProject structure setup completed.")
+```
+
+## Troubleshooting Guide
+
+### Common Installation Issues
+
+1. **Python Package Conflicts**
+   - Use virtual environments: `python -m venv multilingual_env`
+   - Activate: `source multilingual_env/bin/activate` (Linux/Mac) or `multilingual_env\Scripts\activate` (Windows)
+
+2. **R Package Installation Failures**
+   - Update R: Install latest version from CRAN
+   - Install system dependencies (Linux): `sudo apt-get install r-base-dev`
+   - Use binary packages when available
+
+3. **Julia Package Precompilation Issues**
+   - Clear package cache: `using Pkg; Pkg.gc()`
+   - Rebuild packages: `Pkg.build()`
+
+4. **Memory Issues**
+   - Increase virtual memory/swap space
+   - Use data sampling for initial development
+   - Consider cloud computing for large datasets
+
+### Performance Optimization
+
+```{python}
+#| label: performance-config
+#| echo: true
+
+import os
+import multiprocessing
+
+# Configure optimal performance settings
+print("PERFORMANCE CONFIGURATION")
+print("=" * 50)
+
+# Python optimizations
+os.environ['NUMBA_NUM_THREADS'] = str(multiprocessing.cpu_count())
+os.environ['OMP_NUM_THREADS'] = str(multiprocessing.cpu_count())
+
+# Set pandas performance options
+import pandas as pd
+pd.set_option('compute.use_numba', True)
+
+print(f"CPU cores available: {multiprocessing.cpu_count()}")
+print(f"Memory available: {psutil.virtual_memory().available / (1024**3):.1f} GB")
+print("Performance optimizations configured.")
+```
+
+The multilingual environment is now configured for comprehensive data analysis across all four programming languages. Each language can access shared data through the DuckDB database, enabling consistent analysis and meaningful performance comparisons.

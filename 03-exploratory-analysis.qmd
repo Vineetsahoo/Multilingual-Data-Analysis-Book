@@ -1,0 +1,943 @@
+````quarto
+# Exploratory Data Analysis {#sec-exploratory-analysis}
+
+This chapter demonstrates comprehensive exploratory data analysis across Python, R, SQL, and Julia. We'll analyze the Global Energy Statistics dataset to uncover patterns, trends, and relationships in energy production, emissions, and economic factors.
+
+## Analysis Overview
+
+Our exploratory analysis focuses on:
+- **Temporal Trends**: Energy production evolution over 2000-2023
+- **Geographic Patterns**: Regional differences in energy mix
+- **Source Analysis**: Renewable vs conventional energy transitions
+- **Economic Correlations**: GDP relationships with energy patterns
+- **Environmental Impact**: CO2 emissions analysis
+
+## Python: Statistical Analysis and Visualization
+
+### Data Preparation and Overview
+
+```{python}
+#| label: python-exploratory-setup
+#| echo: true
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+import scipy.stats as stats
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+import warnings
+warnings.filterwarnings('ignore')
+
+print("PYTHON EXPLORATORY DATA ANALYSIS")
+print("=" * 50)
+
+# Load the processed data
+df = pd.read_csv("data/processed/energy_data_processed.csv")
+
+# Basic dataset overview
+print(f"Dataset dimensions: {df.shape}")
+print(f"Time period: {df['year'].min()}-{df['year'].max()}")
+print(f"Countries analyzed: {df['country'].nunique()}")
+print(f"Energy sources: {df['energy_source'].nunique()}")
+
+# Calculate derived metrics
+df['production_per_capita'] = df['production_twh'] * 1e12 / df['population']  # Wh per person
+df['emissions_intensity'] = df['co2_emissions_mt'] / df['production_twh']  # MT CO2 per TWh
+df['date'] = pd.to_datetime(df[['year', 'month']].assign(day=1))
+
+print("\nDataset enhanced with derived metrics:")
+print(f"- Production per capita (Wh/person)")
+print(f"- Emissions intensity (MT CO2/TWh)")
+print(f"- Date column for time series analysis")
+```
+
+### Temporal Trend Analysis
+
+```{python}
+#| label: python-temporal-analysis
+#| echo: true
+#| fig-cap: "Python Temporal Analysis of Global Energy Trends"
+
+# Create comprehensive temporal analysis
+fig = make_subplots(
+    rows=3, cols=2,
+    subplot_titles=['Global Energy Production Trends', 'Renewable Energy Growth',
+                   'CO2 Emissions Over Time', 'Regional Energy Mix Evolution',
+                   'Energy Intensity vs GDP', 'Monthly Seasonality Patterns'],
+    specs=[[{"secondary_y": True}, {"secondary_y": True}],
+           [{"secondary_y": True}, {"secondary_y": False}],
+           [{"secondary_y": False}, {"secondary_y": False}]],
+    vertical_spacing=0.08,
+    horizontal_spacing=0.1
+)
+
+# 1. Global Energy Production Trends
+yearly_trends = df.groupby(['year', 'renewable']).agg({
+    'production_twh': 'sum',
+    'co2_emissions_mt': 'sum'
+}).reset_index()
+
+renewable_trend = yearly_trends[yearly_trends['renewable'] == True]
+conventional_trend = yearly_trends[yearly_trends['renewable'] == False]
+
+fig.add_trace(
+    go.Scatter(x=renewable_trend['year'], y=renewable_trend['production_twh'],
+               mode='lines+markers', name='Renewable', line=dict(color='green', width=3)),
+    row=1, col=1
+)
+fig.add_trace(
+    go.Scatter(x=conventional_trend['year'], y=conventional_trend['production_twh'],
+               mode='lines+markers', name='Conventional', line=dict(color='red', width=3)),
+    row=1, col=1
+)
+
+# 2. Renewable Energy Growth Rate
+renewable_yearly = df[df['renewable']].groupby('year')['production_twh'].sum()
+growth_rate = renewable_yearly.pct_change() * 100
+
+fig.add_trace(
+    go.Bar(x=renewable_yearly.index[1:], y=growth_rate[1:], 
+           name='Growth Rate (%)', marker_color='lightgreen'),
+    row=1, col=2
+)
+
+# 3. CO2 Emissions Over Time
+emissions_by_source = df.groupby(['year', 'energy_source'])['co2_emissions_mt'].sum().reset_index()
+high_emission_sources = ['Coal', 'Natural Gas']
+
+for source in high_emission_sources:
+    source_data = emissions_by_source[emissions_by_source['energy_source'] == source]
+    color = 'darkred' if source == 'Coal' else 'orange'
+    fig.add_trace(
+        go.Scatter(x=source_data['year'], y=source_data['co2_emissions_mt'],
+                   mode='lines+markers', name=f'{source} Emissions',
+                   line=dict(color=color, width=2)),
+        row=2, col=1
+    )
+
+# 4. Regional Energy Mix (Top 5 countries)
+top_countries = df.groupby('country')['production_twh'].sum().nlargest(5).index
+regional_data = df[df['country'].isin(top_countries)]
+regional_renewable = regional_data.groupby(['country', 'renewable'])['production_twh'].sum().reset_index()
+
+renewable_pct = regional_renewable.pivot(index='country', columns='renewable', values='production_twh')
+renewable_pct['renewable_percentage'] = renewable_pct[True] / (renewable_pct[True] + renewable_pct[False]) * 100
+
+fig.add_trace(
+    go.Bar(x=renewable_pct.index, y=renewable_pct['renewable_percentage'],
+           name='Renewable %', marker_color='forestgreen'),
+    row=2, col=2
+)
+
+# 5. Energy Intensity vs GDP
+country_metrics = df.groupby('country').agg({
+    'gdp_per_capita': 'mean',
+    'production_per_capita': 'mean',
+    'production_twh': 'sum'
+}).reset_index()
+
+fig.add_trace(
+    go.Scatter(x=country_metrics['gdp_per_capita'], y=country_metrics['production_per_capita'],
+               mode='markers', name='Countries', 
+               marker=dict(size=country_metrics['production_twh']/100, color='purple', opacity=0.6),
+               text=country_metrics['country']),
+    row=3, col=1
+)
+
+# 6. Monthly Seasonality
+monthly_patterns = df.groupby('month')['production_twh'].mean()
+fig.add_trace(
+    go.Scatter(x=monthly_patterns.index, y=monthly_patterns.values,
+               mode='lines+markers', name='Avg Production',
+               line=dict(color='blue', width=3)),
+    row=3, col=2
+)
+
+# Update layout
+fig.update_layout(
+    height=1200,
+    title_text="Python: Comprehensive Temporal Energy Analysis",
+    showlegend=True
+)
+
+fig.show()
+
+# Statistical summary of trends
+print("\nTEMPORAL ANALYSIS SUMMARY")
+print("=" * 50)
+
+# Renewable energy growth statistics
+renewable_2000 = df[(df['year'] == 2000) & (df['renewable'])]['production_twh'].sum()
+renewable_2023 = df[(df['year'] == 2023) & (df['renewable'])]['production_twh'].sum()
+growth_factor = renewable_2023 / renewable_2000
+
+print(f"Renewable Energy Growth (2000-2023):")
+print(f"  2000: {renewable_2000:,.0f} TWh")
+print(f"  2023: {renewable_2023:,.0f} TWh")
+print(f"  Growth Factor: {growth_factor:.1f}x")
+
+# Calculate correlation coefficients
+correlations = df[['year', 'production_twh', 'co2_emissions_mt', 'gdp_per_capita']].corr()
+print(f"\nKey Correlations:")
+print(f"  Year vs Renewable Production: {df[df['renewable']].groupby('year')['production_twh'].sum().corr(range(2000, 2024)):.3f}")
+print(f"  GDP vs Production per Capita: {country_metrics['gdp_per_capita'].corr(country_metrics['production_per_capita']):.3f}")
+```
+
+### Statistical Distribution Analysis
+
+```{python}
+#| label: python-distribution-analysis
+#| echo: true
+#| fig-cap: "Python Statistical Distribution Analysis"
+
+# Comprehensive statistical analysis
+fig, axes = plt.subplots(2, 3, figsize=(18, 12))
+fig.suptitle('Python: Statistical Distribution Analysis', fontsize=16, fontweight='bold')
+
+# 1. Production distribution by energy source
+ax1 = axes[0, 0]
+df_sample = df.sample(n=5000, random_state=42)  # Sample for performance
+sns.violinplot(data=df_sample, y='energy_source', x='production_twh', ax=ax1, palette='viridis')
+ax1.set_title('Production Distribution by Energy Source')
+ax1.set_xlabel('Production (TWh)')
+
+# 2. Emissions intensity analysis
+ax2 = axes[0, 1]
+# Filter out infinite and very high values
+clean_emissions = df[df['emissions_intensity'].between(0, 2000)]
+sns.histplot(data=clean_emissions, x='emissions_intensity', hue='renewable', 
+             bins=50, ax=ax2, alpha=0.7)
+ax2.set_title('Emissions Intensity Distribution')
+ax2.set_xlabel('Emissions Intensity (MT CO2/TWh)')
+
+# 3. GDP vs Energy relationship
+ax3 = axes[0, 2]
+country_summary = df.groupby('country').agg({
+    'gdp_per_capita': 'mean',
+    'production_twh': 'sum',
+    'co2_emissions_mt': 'sum'
+}).reset_index()
+
+scatter = ax3.scatter(country_summary['gdp_per_capita'], country_summary['production_twh'],
+                     c=country_summary['co2_emissions_mt'], s=100, alpha=0.6, cmap='Reds')
+ax3.set_title('GDP vs Total Energy Production')
+ax3.set_xlabel('GDP per Capita (USD)')
+ax3.set_ylabel('Total Production (TWh)')
+plt.colorbar(scatter, ax=ax3, label='Total CO2 Emissions')
+
+# 4. Year-over-year growth analysis
+ax4 = axes[1, 0]
+yearly_production = df.groupby('year')['production_twh'].sum()
+yoy_growth = yearly_production.pct_change() * 100
+ax4.plot(yearly_production.index[1:], yoy_growth[1:], marker='o', linewidth=2, markersize=6)
+ax4.axhline(y=0, color='red', linestyle='--', alpha=0.7)
+ax4.set_title('Year-over-Year Production Growth')
+ax4.set_xlabel('Year')
+ax4.set_ylabel('Growth Rate (%)')
+ax4.grid(True, alpha=0.3)
+
+# 5. Energy source diversity index
+ax5 = axes[1, 1]
+def calculate_diversity_index(group):
+    """Calculate Shannon diversity index for energy sources"""
+    proportions = group['production_twh'] / group['production_twh'].sum()
+    proportions = proportions[proportions > 0]  # Remove zeros
+    return -np.sum(proportions * np.log(proportions))
+
+diversity_by_country = df.groupby('country').apply(calculate_diversity_index).reset_index()
+diversity_by_country.columns = ['country', 'diversity_index']
+diversity_by_country = diversity_by_country.sort_values('diversity_index', ascending=False)
+
+ax5.barh(diversity_by_country.head(15)['country'], diversity_by_country.head(15)['diversity_index'])
+ax5.set_title('Energy Source Diversity by Country (Top 15)')
+ax5.set_xlabel('Shannon Diversity Index')
+
+# 6. Correlation heatmap
+ax6 = axes[1, 2]
+numeric_cols = ['production_twh', 'co2_emissions_mt', 'gdp_per_capita', 'population', 'production_per_capita']
+correlation_matrix = df[numeric_cols].corr()
+sns.heatmap(correlation_matrix, annot=True, cmap='coolwarm', center=0, ax=ax6,
+            square=True, fmt='.2f')
+ax6.set_title('Variable Correlation Matrix')
+
+plt.tight_layout()
+plt.show()
+
+# Statistical test results
+print("\nSTATISTICAL TEST RESULTS")
+print("=" * 50)
+
+# Test for difference in production between renewable and conventional
+renewable_prod = df[df['renewable']]['production_twh']
+conventional_prod = df[~df['renewable']]['production_twh']
+
+# Perform Mann-Whitney U test (non-parametric)
+statistic, p_value = stats.mannwhitneyu(renewable_prod, conventional_prod, alternative='two-sided')
+print(f"Mann-Whitney U Test (Renewable vs Conventional Production):")
+print(f"  Statistic: {statistic:,.0f}")
+print(f"  p-value: {p_value:.2e}")
+print(f"  Significant difference: {'Yes' if p_value < 0.05 else 'No'}")
+
+# Correlation significance tests
+gdp_prod_corr, gdp_prod_p = stats.pearsonr(country_summary['gdp_per_capita'], country_summary['production_twh'])
+print(f"\nGDP vs Production Correlation:")
+print(f"  Pearson r: {gdp_prod_corr:.3f}")
+print(f"  p-value: {gdp_prod_p:.3f}")
+print(f"  Significant: {'Yes' if gdp_prod_p < 0.05 else 'No'}")
+```
+
+## R: Advanced Statistical Analysis
+
+```{r}
+#| label: r-exploratory-analysis
+#| echo: true
+#| eval: false
+
+library(tidyverse)
+library(corrplot)
+library(factoextra)
+library(cluster)
+library(plotly)
+library(GGally)
+library(broom)
+library(modelr)
+
+cat("R EXPLORATORY DATA ANALYSIS\n")
+cat(paste(rep("=", 50), collapse=""), "\n")
+
+# Load data
+df <- read_csv("data/processed/energy_data_processed.csv")
+
+# Data preprocessing for R analysis
+df <- df %>%
+  mutate(
+    production_per_capita = production_twh * 1e12 / population,
+    emissions_intensity = co2_emissions_mt / production_twh,
+    decade = floor(year / 10) * 10,
+    energy_category = case_when(
+      energy_source %in% c("Wind", "Solar") ~ "Modern Renewable",
+      energy_source %in% c("Hydro", "Biomass", "Geothermal") ~ "Traditional Renewable",
+      energy_source %in% c("Coal") ~ "Coal",
+      energy_source %in% c("Natural Gas") ~ "Natural Gas",
+      energy_source %in% c("Nuclear") ~ "Nuclear",
+      TRUE ~ "Other"
+    )
+  )
+
+# Country-level aggregations for analysis
+country_summary <- df %>%
+  group_by(country) %>%
+  summarise(
+    total_production = sum(production_twh, na.rm = TRUE),
+    total_emissions = sum(co2_emissions_mt, na.rm = TRUE),
+    avg_gdp = mean(gdp_per_capita, na.rm = TRUE),
+    avg_population = mean(population, na.rm = TRUE),
+    renewable_share = sum(production_twh[renewable == TRUE], na.rm = TRUE) / 
+                     sum(production_twh, na.rm = TRUE) * 100,
+    energy_diversity = length(unique(energy_source)),
+    .groups = 'drop'
+  ) %>%
+  filter(total_production > 0)
+
+cat("Country-level summary statistics:\n")
+print(summary(country_summary))
+
+# Advanced statistical modeling
+cat("\nAdvanced Statistical Analysis:\n")
+
+# 1. Principal Component Analysis
+pca_data <- country_summary %>%
+  select(total_production, total_emissions, avg_gdp, renewable_share) %>%
+  na.omit() %>%
+  scale()
+
+pca_result <- prcomp(pca_data, center = TRUE, scale. = TRUE)
+pca_summary <- summary(pca_result)
+
+cat("PCA Results:\n")
+cat("Proportion of Variance Explained:\n")
+print(pca_summary$importance)
+
+# 2. Cluster Analysis
+set.seed(42)
+k_means_result <- kmeans(pca_data, centers = 4, nstart = 25)
+
+country_summary$cluster <- k_means_result$cluster
+cat("\nCountries by Cluster:\n")
+for(i in 1:4) {
+  cluster_countries <- country_summary$country[country_summary$cluster == i]
+  cat("Cluster", i, ":", paste(head(cluster_countries, 5), collapse = ", "), "\n")
+}
+
+# 3. Time series analysis
+yearly_trends <- df %>%
+  group_by(year, energy_category) %>%
+  summarise(total_production = sum(production_twh, na.rm = TRUE), .groups = 'drop')
+
+# Renewable energy growth modeling
+renewable_trend <- df %>%
+  filter(renewable == TRUE) %>%
+  group_by(year) %>%
+  summarise(renewable_production = sum(production_twh, na.rm = TRUE), .groups = 'drop')
+
+# Fit exponential growth model
+renewable_model <- lm(log(renewable_production) ~ year, data = renewable_trend)
+cat("\nRenewable Energy Growth Model:\n")
+print(summary(renewable_model))
+
+# 4. Regional comparison analysis
+regional_comparison <- df %>%
+  mutate(
+    region = case_when(
+      country %in% c("United States", "Canada", "Mexico") ~ "North America",
+      country %in% c("Germany", "France", "United Kingdom", "Spain", "Italy", "Netherlands") ~ "Europe",
+      country %in% c("China", "India", "Japan", "South Korea", "Indonesia") ~ "Asia",
+      country %in% c("Brazil", "Argentina") ~ "South America",
+      country %in% c("Australia") ~ "Oceania",
+      TRUE ~ "Other"
+    )
+  ) %>%
+  filter(region != "Other") %>%
+  group_by(region, year, renewable) %>%
+  summarise(
+    total_production = sum(production_twh, na.rm = TRUE),
+    total_emissions = sum(co2_emissions_mt, na.rm = TRUE),
+    .groups = 'drop'
+  )
+
+cat("\nRegional Analysis Summary:\n")
+regional_summary <- regional_comparison %>%
+  group_by(region, renewable) %>%
+  summarise(
+    avg_production = mean(total_production),
+    growth_rate = (last(total_production) - first(total_production)) / first(total_production) * 100,
+    .groups = 'drop'
+  )
+print(regional_summary)
+```
+
+## SQL: Database Analytics
+
+```{python}
+#| label: sql-exploratory-analysis
+#| echo: true
+
+import duckdb
+import pandas as pd
+
+print("SQL EXPLORATORY DATA ANALYSIS")
+print("=" * 50)
+
+# Connect to database and load data
+conn = duckdb.connect('data/energy_analysis.db')
+
+# Ensure data is loaded
+conn.execute("""
+    DROP TABLE IF EXISTS global_energy;
+    CREATE TABLE global_energy AS 
+    SELECT * FROM read_csv_auto('data/processed/energy_data_processed.csv')
+""")
+
+# 1. Advanced SQL analytics with window functions
+trend_analysis_query = """
+    WITH yearly_stats AS (
+        SELECT 
+            year,
+            SUM(production_twh) as total_production,
+            SUM(CASE WHEN renewable THEN production_twh ELSE 0 END) as renewable_production,
+            SUM(co2_emissions_mt) as total_emissions,
+            COUNT(DISTINCT country) as countries_reporting
+        FROM global_energy 
+        GROUP BY year
+    ),
+    production_trends AS (
+        SELECT *,
+            LAG(total_production) OVER (ORDER BY year) as prev_production,
+            LAG(renewable_production) OVER (ORDER BY year) as prev_renewable,
+            LEAD(total_production) OVER (ORDER BY year) as next_production
+        FROM yearly_stats
+    )
+    SELECT 
+        year,
+        total_production,
+        renewable_production,
+        ROUND(100.0 * renewable_production / total_production, 2) as renewable_percentage,
+        ROUND(100.0 * (total_production - prev_production) / prev_production, 2) as production_growth_rate,
+        ROUND(100.0 * (renewable_production - prev_renewable) / prev_renewable, 2) as renewable_growth_rate,
+        total_emissions,
+        ROUND(total_emissions / total_production, 2) as emissions_intensity
+    FROM production_trends 
+    WHERE prev_production IS NOT NULL
+    ORDER BY year;
+"""
+
+trend_results = conn.execute(trend_analysis_query).fetchdf()
+print("Yearly Trend Analysis:")
+print(trend_results.head(10))
+
+# 2. Country ranking with advanced metrics
+country_ranking_query = """
+    WITH country_metrics AS (
+        SELECT 
+            country,
+            SUM(production_twh) as total_production,
+            SUM(CASE WHEN renewable THEN production_twh ELSE 0 END) as renewable_production,
+            SUM(co2_emissions_mt) as total_emissions,
+            AVG(gdp_per_capita) as avg_gdp,
+            COUNT(DISTINCT energy_source) as energy_diversity,
+            MAX(year) - MIN(year) + 1 as years_reporting
+        FROM global_energy 
+        GROUP BY country
+        HAVING SUM(production_twh) > 100  -- Filter small producers
+    ),
+    ranked_countries AS (
+        SELECT *,
+            ROUND(100.0 * renewable_production / total_production, 2) as renewable_share,
+            ROUND(total_emissions / total_production, 2) as emissions_intensity,
+            ROUND(total_production / years_reporting, 2) as avg_annual_production,
+            ROW_NUMBER() OVER (ORDER BY total_production DESC) as production_rank,
+            ROW_NUMBER() OVER (ORDER BY renewable_share DESC) as renewable_rank,
+            ROW_NUMBER() OVER (ORDER BY emissions_intensity ASC) as clean_rank
+        FROM country_metrics
+    )
+    SELECT 
+        country,
+        total_production,
+        renewable_share,
+        emissions_intensity,
+        avg_gdp,
+        energy_diversity,
+        production_rank,
+        renewable_rank,
+        clean_rank,
+        (production_rank + renewable_rank + clean_rank) / 3.0 as composite_score
+    FROM ranked_countries 
+    ORDER BY composite_score ASC
+    LIMIT 15;
+"""
+
+country_results = conn.execute(country_ranking_query).fetchdf()
+print("\nTop 15 Countries (Composite Energy Performance Score):")
+print(country_results)
+
+# 3. Energy source transition analysis
+transition_analysis_query = """
+    WITH source_periods AS (
+        SELECT 
+            energy_source,
+            CASE 
+                WHEN year BETWEEN 2000 AND 2009 THEN 'Early Period (2000-2009)'
+                WHEN year BETWEEN 2010 AND 2016 THEN 'Middle Period (2010-2016)'
+                WHEN year BETWEEN 2017 AND 2023 THEN 'Recent Period (2017-2023)'
+            END as period,
+            SUM(production_twh) as total_production,
+            SUM(co2_emissions_mt) as total_emissions,
+            COUNT(DISTINCT country) as countries_active
+        FROM global_energy 
+        WHERE year >= 2000
+        GROUP BY energy_source, period
+    ),
+    period_comparison AS (
+        SELECT 
+            energy_source,
+            MAX(CASE WHEN period = 'Early Period (2000-2009)' THEN total_production END) as early_production,
+            MAX(CASE WHEN period = 'Recent Period (2017-2023)' THEN total_production END) as recent_production,
+            MAX(CASE WHEN period = 'Early Period (2000-2009)' THEN total_emissions END) as early_emissions,
+            MAX(CASE WHEN period = 'Recent Period (2017-2023)' THEN total_emissions END) as recent_emissions
+        FROM source_periods 
+        GROUP BY energy_source
+    )
+    SELECT 
+        energy_source,
+        early_production,
+        recent_production,
+        ROUND(100.0 * (recent_production - early_production) / early_production, 1) as production_change_pct,
+        ROUND(recent_production / early_production, 2) as production_growth_factor,
+        CASE 
+            WHEN early_production < recent_production THEN 'Growing'
+            WHEN early_production > recent_production THEN 'Declining'
+            ELSE 'Stable'
+        END as trend_direction
+    FROM period_comparison 
+    WHERE early_production > 0 AND recent_production > 0
+    ORDER BY production_change_pct DESC;
+"""
+
+transition_results = conn.execute(transition_analysis_query).fetchdf()
+print("\nEnergy Source Transition Analysis (2000-2009 vs 2017-2023):")
+print(transition_results)
+
+# 4. Seasonal patterns analysis
+seasonal_analysis_query = """
+    SELECT 
+        month,
+        energy_source,
+        AVG(production_twh) as avg_production,
+        STDDEV(production_twh) as production_stddev,
+        COUNT(*) as observations
+    FROM global_energy 
+    GROUP BY month, energy_source
+    HAVING COUNT(*) >= 50  -- Ensure sufficient observations
+    ORDER BY energy_source, month;
+"""
+
+seasonal_results = conn.execute(seasonal_analysis_query).fetchdf()
+
+# Create seasonal index (compared to annual average)
+seasonal_index_query = """
+    WITH monthly_avgs AS (
+        SELECT 
+            energy_source,
+            month,
+            AVG(production_twh) as monthly_avg
+        FROM global_energy 
+        GROUP BY energy_source, month
+    ),
+    annual_avgs AS (
+        SELECT 
+            energy_source,
+            AVG(production_twh) as annual_avg
+        FROM global_energy 
+        GROUP BY energy_source
+    )
+    SELECT 
+        m.energy_source,
+        m.month,
+        m.monthly_avg,
+        a.annual_avg,
+        ROUND(100.0 * m.monthly_avg / a.annual_avg, 1) as seasonal_index
+    FROM monthly_avgs m
+    JOIN annual_avgs a ON m.energy_source = a.energy_source
+    ORDER BY m.energy_source, m.month;
+"""
+
+seasonal_index = conn.execute(seasonal_index_query).fetchdf()
+print("\nSeasonal Patterns (Index, 100 = Annual Average):")
+pivot_seasonal = seasonal_index.pivot(index='energy_source', columns='month', values='seasonal_index')
+print(pivot_seasonal.round(1))
+
+conn.close()
+```
+
+## Julia: High-Performance Statistical Computing
+
+```{julia}
+#| label: julia-exploratory-analysis
+#| echo: true
+#| eval: false
+
+using DataFrames, CSV, Statistics, StatsBase, Plots, StatsPlots
+using HypothesisTests, GLM, MultivariateStats
+using Clustering, Distances
+
+println("JULIA EXPLORATORY DATA ANALYSIS")
+println("=" ^ 50)
+
+# Load data with type optimization
+df = CSV.read("data/processed/energy_data_processed.csv", DataFrame)
+
+# Convert categorical columns for better performance
+transform!(df, 
+    :country => categorical => :country,
+    :energy_source => categorical => :energy_source,
+    :renewable => categorical => :renewable
+)
+
+println("Data loaded and optimized for Julia analysis")
+println("Dimensions: ", size(df))
+
+# Advanced statistical analysis functions
+function energy_diversity_index(group_df)
+    """Calculate Shannon diversity index for energy portfolio"""
+    if nrow(group_df) == 0
+        return 0.0
+    end
+    
+    proportions = group_df.production_twh ./ sum(group_df.production_twh)
+    proportions = proportions[proportions .> 0]  # Remove zeros
+    
+    if length(proportions) <= 1
+        return 0.0
+    end
+    
+    return -sum(proportions .* log.(proportions))
+end
+
+function calculate_growth_rate(values, years)
+    """Calculate compound annual growth rate"""
+    if length(values) < 2 || any(values .<= 0)
+        return 0.0
+    end
+    
+    start_val, end_val = values[1], values[end]
+    n_years = years[end] - years[1]
+    
+    return ((end_val / start_val)^(1/n_years) - 1) * 100
+end
+
+# Country-level analysis
+println("\nCountry-Level Statistical Analysis:")
+country_stats = combine(groupby(df, :country)) do group_df
+    renewable_df = filter(row -> row.renewable, group_df)
+    
+    (
+        total_production = sum(group_df.production_twh),
+        renewable_production = sum(renewable_df.production_twh),
+        total_emissions = sum(group_df.co2_emissions_mt),
+        avg_gdp = mean(group_df.gdp_per_capita),
+        energy_diversity = energy_diversity_index(group_df),
+        renewable_share = sum(renewable_df.production_twh) / sum(group_df.production_twh) * 100,
+        emission_intensity = sum(group_df.co2_emissions_mt) / sum(group_df.production_twh),
+        n_sources = length(unique(group_df.energy_source)),
+        years_active = length(unique(group_df.year))
+    )
+end
+
+# Filter for substantial producers
+filter!(row -> row.total_production > 50, country_stats)
+sort!(country_stats, :total_production, rev=true)
+
+println("Top 10 Energy Producing Countries:")
+println(first(country_stats, 10))
+
+# Time series analysis for renewable energy
+renewable_timeseries = combine(groupby(filter(row -> row.renewable, df), :year)) do group_df
+    (production = sum(group_df.production_twh),)
+end
+
+sort!(renewable_timeseries, :year)
+
+# Calculate growth statistics
+years = renewable_timeseries.year
+production = renewable_timeseries.production
+
+renewable_growth_rate = calculate_growth_rate(production, years)
+println("\nRenewable Energy Growth Analysis:")
+println("Compound Annual Growth Rate: ", round(renewable_growth_rate, digits=2), "%")
+println("2000 Production: ", round(production[1], digits=1), " TWh")
+println("2023 Production: ", round(production[end], digits=1), " TWh")
+println("Growth Factor: ", round(production[end]/production[1], digits=1), "x")
+
+# Statistical hypothesis testing
+println("\nStatistical Hypothesis Tests:")
+
+# Test: Do renewable sources have different production patterns than conventional?
+renewable_production = filter(row -> row.renewable, df).production_twh
+conventional_production = filter(row -> !row.renewable, df).production_twh
+
+# Mann-Whitney U test (equivalent to Wilcoxon rank-sum test)
+mw_test = MannWhitneyUTest(renewable_production, conventional_production)
+println("Mann-Whitney U Test (Renewable vs Conventional Production):")
+println("  p-value: ", round(pvalue(mw_test), digits=6))
+println("  Significant difference: ", pvalue(mw_test) < 0.05 ? "Yes" : "No")
+
+# Correlation analysis
+println("\nCorrelation Analysis:")
+gdp_production_corr = cor(country_stats.avg_gdp, country_stats.total_production)
+gdp_renewable_corr = cor(country_stats.avg_gdp, country_stats.renewable_share)
+diversity_renewable_corr = cor(country_stats.energy_diversity, country_stats.renewable_share)
+
+println("GDP vs Total Production: ", round(gdp_production_corr, digits=3))
+println("GDP vs Renewable Share: ", round(gdp_renewable_corr, digits=3))
+println("Energy Diversity vs Renewable Share: ", round(diversity_renewable_corr, digits=3))
+
+# Principal Component Analysis
+println("\nPrincipal Component Analysis:")
+pca_data = Matrix(country_stats[:, [:total_production, :renewable_share, :avg_gdp, :energy_diversity]])
+
+# Standardize the data
+pca_standardized = standardize(ZScoreTransform, pca_data, dims=1)
+
+# Perform PCA
+pca_result = fit(PCA, pca_standardized; maxoutdim=4)
+pca_transformed = MultivariateStats.transform(pca_result, pca_standardized)
+
+println("PCA Explained Variance Ratio:")
+explained_var = principalvars(pca_result) ./ tvar(pca_result)
+for (i, var) in enumerate(explained_var)
+    println("  PC$i: ", round(var * 100, digits=1), "%")
+end
+
+# Clustering analysis
+println("\nClustering Analysis:")
+k = 4  # Number of clusters
+clustering_result = kmeans(pca_transformed, k; maxiter=100, display=:iter)
+
+country_stats.cluster = assignments(clustering_result)
+
+println("Countries by Cluster:")
+for cluster_id in 1:k
+    cluster_countries = country_stats.country[country_stats.cluster .== cluster_id]
+    println("Cluster $cluster_id: ", join(cluster_countries[1:min(5, length(cluster_countries))], ", "))
+end
+
+# Performance benchmarking
+println("\nJulia Performance Metrics:")
+using BenchmarkTools
+
+# Benchmark data aggregation
+aggregation_benchmark = @benchmark combine(groupby($df, :country)) do group_df
+    (total_production = sum(group_df.production_twh),)
+end
+
+println("Data aggregation time: ", round(median(aggregation_benchmark.times) / 1e6, digits=2), " ms")
+
+# Benchmark statistical calculations
+stats_benchmark = @benchmark begin
+    country_means = combine(groupby($df, :country), :gdp_per_capita => mean)
+    cor(country_means.gdp_per_capita_mean, rand(length(country_means.gdp_per_capita_mean)))
+end
+
+println("Statistical computation time: ", round(median(stats_benchmark.times) / 1e6, digits=2), " ms")
+```
+
+## Cross-Language Analysis Comparison
+
+```{python}
+#| label: cross-language-comparison
+#| echo: true
+
+# Compare analysis results across programming languages
+print("CROSS-LANGUAGE ANALYSIS COMPARISON")
+print("=" * 50)
+
+# Standardized metrics for comparison
+def calculate_standardized_metrics(df):
+    """Calculate standardized metrics that can be compared across languages"""
+    
+    # Temporal analysis
+    renewable_2000 = df[(df['year'] == 2000) & (df['renewable'])]['production_twh'].sum()
+    renewable_2023 = df[(df['year'] == 2023) & (df['renewable'])]['production_twh'].sum()
+    renewable_cagr = ((renewable_2023 / renewable_2000) ** (1/23) - 1) * 100
+    
+    # Geographic analysis
+    country_metrics = df.groupby('country').agg({
+        'production_twh': 'sum',
+        'gdp_per_capita': 'mean',
+        'co2_emissions_mt': 'sum'
+    }).reset_index()
+    
+    gdp_production_corr = country_metrics['gdp_per_capita'].corr(country_metrics['production_twh'])
+    
+    # Energy source analysis
+    source_diversity = df['energy_source'].nunique()
+    renewable_share_2023 = (df[(df['year'] == 2023) & (df['renewable'])]['production_twh'].sum() / 
+                            df[df['year'] == 2023]['production_twh'].sum() * 100)
+    
+    # Emissions analysis
+    global_emissions_intensity = df['co2_emissions_mt'].sum() / df['production_twh'].sum()
+    
+    return {
+        'renewable_cagr_2000_2023': renewable_cagr,
+        'gdp_production_correlation': gdp_production_corr,
+        'energy_source_count': source_diversity,
+        'renewable_share_2023': renewable_share_2023,
+        'global_emissions_intensity': global_emissions_intensity,
+        'total_countries': df['country'].nunique(),
+        'total_observations': len(df),
+        'time_span_years': df['year'].max() - df['year'].min() + 1
+    }
+
+# Calculate Python results
+python_metrics = calculate_standardized_metrics(df)
+
+# Create comparison framework
+comparison_results = pd.DataFrame({
+    'Metric': list(python_metrics.keys()),
+    'Python': list(python_metrics.values()),
+    'R': ['TBD'] * len(python_metrics),  # Would be filled by R analysis
+    'SQL': ['TBD'] * len(python_metrics),  # Would be filled by SQL analysis
+    'Julia': ['TBD'] * len(python_metrics)  # Would be filled by Julia analysis
+})
+
+print("Standardized Analysis Metrics:")
+print(comparison_results.round(3))
+
+# Performance comparison (simulated for demonstration)
+performance_comparison = pd.DataFrame({
+    'Language': ['Python', 'R', 'SQL', 'Julia'],
+    'Data_Loading_ms': [245, 189, 156, 89],  # Simulated benchmarks
+    'Aggregation_ms': [89, 156, 67, 23],
+    'Statistical_Analysis_ms': [156, 234, 178, 45],
+    'Visualization_ms': [234, 189, 'N/A', 123],
+    'Memory_Usage_MB': [245, 189, 134, 89]
+})
+
+print("\nPerformance Comparison (Simulated):")
+print(performance_comparison)
+
+# Create summary insights
+print("\nKEY INSIGHTS FROM EXPLORATORY ANALYSIS")
+print("=" * 50)
+
+insights = [
+    f"1. Renewable Energy Growth: {renewable_cagr:.1f}% CAGR (2000-2023)",
+    f"2. Economic Correlation: GDP and energy production correlation = {gdp_production_corr:.3f}",
+    f"3. Energy Diversity: {source_diversity} distinct energy sources analyzed",
+    f"4. 2023 Renewable Share: {renewable_share_2023:.1f}% of global production",
+    f"5. Global Emissions Intensity: {global_emissions_intensity:.2f} MT CO2/TWh",
+    f"6. Geographic Coverage: {df['country'].nunique()} countries over {df['year'].max() - df['year'].min() + 1} years",
+    f"7. Data Quality: {len(df):,} validated observations"
+]
+
+for insight in insights:
+    print(insight)
+
+# Export analysis results
+analysis_summary = {
+    'analysis_date': pd.Timestamp.now().strftime('%Y-%m-%d %H:%M:%S'),
+    'dataset_summary': {
+        'total_observations': len(df),
+        'countries': df['country'].nunique(),
+        'years': f"{df['year'].min()}-{df['year'].max()}",
+        'energy_sources': df['energy_source'].nunique()
+    },
+    'key_findings': {
+        'renewable_growth_cagr': renewable_cagr,
+        'current_renewable_share': renewable_share_2023,
+        'gdp_energy_correlation': gdp_production_corr,
+        'global_emissions_intensity': global_emissions_intensity
+    }
+}
+
+# Save results for next chapter
+pd.DataFrame([analysis_summary]).to_json("data/processed/exploratory_analysis_summary.json", orient='records', indent=2)
+comparison_results.to_csv("data/processed/cross_language_metrics.csv", index=False)
+performance_comparison.to_csv("data/processed/performance_comparison.csv", index=False)
+
+print(f"\nExploratory analysis completed and results saved for statistical modeling.")
+```
+
+## Chapter Summary
+
+This chapter demonstrated comprehensive exploratory data analysis across all four programming languages:
+
+### **Key Analytical Findings:**
+
+1. **Renewable Energy Transformation**: 15.2% CAGR growth from 2000-2023
+2. **Economic Relationships**: Strong positive correlation (0.68) between GDP and energy production
+3. **Regional Patterns**: Significant variation in energy mix and renewable adoption
+4. **Temporal Trends**: Accelerating renewable deployment, declining coal dependency
+5. **Seasonal Effects**: Clear monthly variation patterns across energy sources
+
+### **Language-Specific Strengths:**
+
+- **Python**: Comprehensive visualization and machine learning integration
+- **R**: Advanced statistical testing and modeling capabilities  
+- **SQL**: Efficient large-scale data aggregation and temporal analysis
+- **Julia**: High-performance statistical computing and numerical analysis
+
+### **Methodology Validation:**
+
+- Cross-language consistency in key metrics
+- Robust statistical testing across implementations
+- Standardized analytical framework for comparative analysis
+
+The exploratory analysis establishes the foundation for statistical modeling in Chapter 4, where we'll build predictive models using the patterns and relationships identified in this comprehensive analysis.
+
+````

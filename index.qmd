@@ -1,0 +1,46 @@
+# Multilingual Data Analysis Book {.unnumbered}
+
+This book presents a comprehensive analysis of modern data science approaches using four programming languages: Python, R, SQL, and Julia. Through a systematic comparison using the same analytical framework, readers gain insight into when and how to leverage different computational environments effectively.
+
+## Learning Objectives
+
+This book addresses the following competencies:
+
+- Master cross-language workflows using Quarto's multilingual capabilities
+- Compare paradigms across procedural, functional, declarative, and performance-oriented approaches
+- Understand trade-offs in syntax, performance, and ecosystem maturity
+- Build reproducible environments that support multiple programming languages
+
+## Case Study: Global Energy Transition
+
+The analysis examines Global Energy Statistics data, focusing on:
+- Renewable energy adoption trends (2000-2023)
+- Carbon emissions by country and energy source
+- Economic factors influencing energy transitions
+- Predictive modeling for future scenarios
+
+## Book Structure
+
+Each chapter addresses the same analytical question using all four languages:
+
+1. **Setup and Environment** - Multi-language environment configuration
+2. **Data Loading** - Reading and validating datasets across platforms
+3. **Exploratory Analysis** - Descriptive statistics and visualizations
+4. **Statistical Modeling** - Hypothesis testing and regression analysis
+5. **Machine Learning** - Predictive modeling and performance comparison
+6. **Performance Benchmarks** - Speed and memory usage analysis
+7. **Conclusions** - Language selection frameworks and recommendations
+
+## Prerequisites
+
+- Basic familiarity with at least one programming language
+- Understanding of fundamental statistical concepts
+- Docker or conda for environment management
+
+## Code Philosophy
+
+This book emphasizes:
+- Readable, well-documented code in all languages
+- Equivalent logic rather than direct translation
+- Language-specific best practices
+- Performance awareness without premature optimization
