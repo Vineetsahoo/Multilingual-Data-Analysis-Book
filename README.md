@@ -1,13 +1,5 @@
 # Multilingual Data Analysis Book
 
-[![Quarto](https://img.shields.io/badge/Made%20with-Quarto-blue.svg)](https://quarto.org/)
-[![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](https://python.org/)
-[![R](https://img.shields.io/badge/R-276DC3?logo=r&logoColor=white)](https://r-project.org/)
-[![Julia](https://img.shields.io/badge/Julia-9558B2?logo=julia&logoColor=white)](https://julialang.org/)
-[![SQL](https://img.shields.io/badge/SQL-2ECC71?logo=postgresql&logoColor=white)](https://duckdb.org/)
-
-## A Comprehensive Guide to Multilingual Data Science
-
 This book demonstrates how to approach the same data analysis problem using Python, R, SQL, and Julia. Through a comprehensive energy dataset analysis, readers learn when and how to leverage each language's unique strengths.
 
 ## Learning Objectives
